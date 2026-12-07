@@ -33,6 +33,8 @@ automated-testing-tool/
 │   └── calculator.py
 ├── tests/
 │   └── test_calculator.py
+├── runner/
+│   └── test_runner.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -78,6 +80,14 @@ python -m pytest -v
 ```
 
 The terminal displays the result of each test, including whether it passed or failed.
+
+To run the test suite through the Test Runner:
+
+```bash
+python -m runner.test_runner
+python -m runner.test_runner tests/unit
+python -m runner.test_runner tests/unit tests/integration
+```
 
 ## Test Scenarios
 
