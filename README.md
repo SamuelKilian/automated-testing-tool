@@ -34,7 +34,8 @@ automated-testing-tool/
 ├── tests/
 │   └── test_calculator.py
 ├── runner/
-│   └── test_runner.py
+│   ├── test_runner.py
+│   └── result_analyzer.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -87,6 +88,19 @@ To run the test suite through the Test Runner:
 python -m runner.test_runner
 python -m runner.test_runner tests/unit
 python -m runner.test_runner tests/unit tests/integration
+```
+
+To analyze a pytest JUnit XML report:
+
+```bash
+python -m pytest --junitxml=pytest-report.xml
+```
+
+```python
+from runner.result_analyzer import analyze_results
+
+summary = analyze_results("pytest-report.xml")
+print(summary)
 ```
 
 ## Test Scenarios
