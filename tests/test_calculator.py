@@ -32,8 +32,3 @@ def test_empty_list_raises_error():
 )
 def test_average_with_multiple_inputs(values, expected):
     assert calculate_average(values) == pytest.approx(expected)
-
-
-def test_intentional_failure():
-    """Temporary test to validate failure handling."""
-    assert 1 == 2
