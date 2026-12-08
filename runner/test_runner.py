@@ -7,10 +7,14 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from reporting.report_generator import generate_html_report
 from runner.result_analyzer import ResultAnalysisError, analyze_results
 
 
-def run_tests(*test_paths: str | Path) -> int:
+def run_tests(
+    *test_paths: str | Path,
+    html_report_path: str | Path = "test-report.html",
+) -> int:
     """Run pytest, analyze its temporary JUnit report, and return its exit code."""
     selected_paths = tuple(str(path) for path in test_paths) or ("tests",)
     print(f"Chemins de tests exécutés : {', '.join(selected_paths)}")
@@ -44,8 +48,18 @@ def run_tests(*test_paths: str | Path) -> int:
                 print("Résultat global : échec (rapport XML invalide ou incomplet).")
                 return result.returncode or 1
     except OSError as error:
-        print(f"Impossible de gérer le rapport temporaire : {error}", file=sys.stderr)
+        print(
+            f"Impossible de gérer le rapport XML temporaire : {error}",
+            file=sys.stderr,
+        )
         return 1
+
+    try:
+        generated_report_path = generate_html_report(summary, html_report_path)
+    except OSError as error:
+        print(f"Impossible d'écrire le rapport HTML : {error}", file=sys.stderr)
+        print("Résultat global : échec (rapport HTML non généré).")
+        return result.returncode or 1
 
     rate = (
         f"{summary.success_rate:.2f}%"
@@ -59,6 +73,7 @@ def run_tests(*test_paths: str | Path) -> int:
     print(f"  Erreurs : {summary.errors}")
     print(f"  Durée totale : {summary.duration:.2f} s")
     print(f"  Taux de réussite : {rate}")
+    print(f"Rapport HTML généré : {generated_report_path}")
 
     if result.returncode == 0:
         print("Résultat global : succès (tous les tests ont réussi).")
@@ -73,15 +88,26 @@ def run_tests(*test_paths: str | Path) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Parse command-line arguments and run the selected test suites."""
-    parser = argparse.ArgumentParser(description="Run pytest test suites.")
+    parser = argparse.ArgumentParser(
+        description="Run pytest test suites and generate an HTML report."
+    )
     parser.add_argument(
         "test_paths",
         nargs="*",
         metavar="TEST_PATH",
         help="one or more test paths (defaults to tests)",
     )
+    parser.add_argument(
+        "--html-report",
+        default="test-report.html",
+        metavar="PATH",
+        help="HTML report output path (defaults to test-report.html)",
+    )
     arguments = parser.parse_args(argv)
-    return run_tests(*arguments.test_paths)
+    return run_tests(
+        *arguments.test_paths,
+        html_report_path=arguments.html_report,
+    )
 
 
 if __name__ == "__main__":

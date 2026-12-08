@@ -36,6 +36,8 @@ automated-testing-tool/
 ├── runner/
 │   ├── test_runner.py
 │   └── result_analyzer.py
+├── reporting/
+│   └── report_generator.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -82,23 +84,19 @@ python -m pytest -v
 
 The terminal displays the result of each test, including whether it passed or failed.
 
-To run the test suite through the Test Runner:
+To run and analyze tests with the Test Runner:
 
 ```bash
 python -m runner.test_runner
 python -m runner.test_runner tests/unit
 python -m runner.test_runner tests/unit tests/integration
-```
-
-To run and analyze tests with the Test Runner:
-
-```bash
-python -m runner.test_runner
+python -m runner.test_runner tests/unit --html-report reports/unit-report.html
 ```
 
 The Test Runner stores the JUnit XML report in a temporary directory, analyzes
-it automatically, displays the result summary, and removes the report afterward.
-You can provide one or more test paths as arguments; if omitted, it runs `tests`.
+it automatically, displays the result summary, and removes the XML afterward. It
+also generates `test-report.html` with the test statistics; use `--html-report`
+to select a different output path. The destination directory is created if needed.
 
 ## Test Scenarios
 
