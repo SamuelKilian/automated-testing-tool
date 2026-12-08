@@ -157,7 +157,68 @@ def test_main_uses_defaults_when_no_arguments_are_given(capsys, monkeypatch, tmp
     assert "Résultat global : succès" in output
 
 
-def test_main_runs_all_provided_paths_in_one_pytest_call(capsys, tmp_path):
+def test_main_uses_yaml_configuration_by_default(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    config_path = tmp_path / "config.yaml"
+    config_path.write_text(
+        """\
+test_paths:
+  - tests/configured
+report:
+  output: reports/configured-report.html
+execution:
+  verbose: true
+""",
+        encoding="utf-8",
+    )
+    report_paths = []
+    report_xml = (
+        '<testsuite tests="1" failures="0" errors="0" skipped="0" time="0.1">'
+        "<testcase name='passed' /></testsuite>"
+    )
+    with patch(
+        "runner.test_runner.subprocess.run",
+        side_effect=simulate_pytest_report(report_xml, 0, report_paths),
+    ) as mocked_run:
+        exit_code = main([])
+
+    assert exit_code == 0
+    assert (tmp_path / "reports" / "configured-report.html").is_file()
+    command = mocked_run.call_args.args[0]
+    assert command[3] == "tests/configured"
+    assert "-v" in command
+    assert not report_paths[0].exists()
+
+
+def test_main_reports_invalid_configuration_without_running_pytest(
+    capsys,
+    monkeypatch,
+    tmp_path,
+):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.yaml").write_text("test_paths: [tests\n", encoding="utf-8")
+
+    with patch("runner.test_runner.subprocess.run") as mocked_run:
+        exit_code = main([])
+
+    assert exit_code == 1
+    mocked_run.assert_not_called()
+    assert "Configuration invalide" in capsys.readouterr().err
+
+
+def test_main_cli_overrides_configured_paths_and_report(capsys, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "config.yaml").write_text(
+        """\
+test_paths:
+  - tests/configured
+report:
+  output: reports/configured-report.html
+execution:
+  verbose: false
+""",
+        encoding="utf-8",
+    )
     test_paths = ["tests/unit", "tests/integration"]
     report_paths = []
     html_report = tmp_path / "reports" / "custom-report.html"
@@ -174,8 +235,10 @@ def test_main_runs_all_provided_paths_in_one_pytest_call(capsys, tmp_path):
     assert exit_code == 0
     assert html_report.is_file()
     mocked_run.assert_called_once()
-    assert mocked_run.call_args.args[0][3:5] == test_paths
-    assert mocked_run.call_args.args[0][-1].startswith("--junitxml=")
+    command = mocked_run.call_args.args[0]
+    assert command[3:5] == test_paths
+    assert "-v" not in command
+    assert command[-1].startswith("--junitxml=")
     assert not report_paths[0].exists()
     output = capsys.readouterr().out
     assert f"Chemins de tests exécutés : {', '.join(test_paths)}" in output

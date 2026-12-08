@@ -38,6 +38,7 @@ automated-testing-tool/
 │   └── result_analyzer.py
 ├── reporting/
 │   └── report_generator.py
+├── config.yaml
 ├── requirements.txt
 ├── .gitignore
 └── README.md
@@ -95,8 +96,26 @@ python -m runner.test_runner tests/unit --html-report reports/unit-report.html
 
 The Test Runner stores the JUnit XML report in a temporary directory, analyzes
 it automatically, displays the result summary, and removes the XML afterward. It
-also generates `test-report.html` with the test statistics; use `--html-report`
-to select a different output path. The destination directory is created if needed.
+also generates the HTML report configured in `config.yaml`. Command-line test
+paths and `--html-report` override the corresponding configuration values.
+If `config.yaml` is absent, the Runner uses `tests`, `test-report.html`, and
+non-verbose execution.
+
+The configuration file controls the test paths, HTML output, and pytest verbosity:
+
+```yaml
+test_paths:
+  - tests
+
+report:
+  output: reports/test-report.html
+
+execution:
+  verbose: true
+```
+
+The report output directory is created if needed. Install PyYAML with the other
+project dependencies using `python -m pip install -r requirements.txt`.
 
 ## Test Scenarios
 

@@ -1,0 +1,8 @@
+test_paths:
+  - tests
+
+report:
+  output: reports/test-report.html
+
+execution:
+  verbose: true
