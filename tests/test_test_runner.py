@@ -1,39 +1,118 @@
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from runner.test_runner import main, run_tests
 
 
-def test_run_tests_returns_nonzero_exit_code_when_pytest_fails(capsys):
+def simulate_pytest_report(
+    contents: str,
+    returncode: int,
+    report_paths: list[Path],
+):
+    """Write a simulated report to pytest's temporary report path."""
+
+    def run(command: list[str], check: bool) -> SimpleNamespace:
+        report_argument = next(
+            argument for argument in command if argument.startswith("--junitxml=")
+        )
+        report_path = Path(report_argument.split("=", 1)[1])
+        report_paths.append(report_path)
+        report_path.write_text(contents, encoding="utf-8")
+        return SimpleNamespace(returncode=returncode)
+
+    return run
+
+
+def test_run_tests_analyzes_report_and_prints_summary(capsys):
+    report_paths = []
+    report_xml = """\
+<testsuite tests="3" failures="0" errors="0" skipped="1" time="1.25">
+  <testcase name="passed_one" />
+  <testcase name="passed_two" />
+  <testcase name="skipped"><skipped /></testcase>
+</testsuite>
+"""
     with patch(
         "runner.test_runner.subprocess.run",
-        return_value=SimpleNamespace(returncode=5),
+        side_effect=simulate_pytest_report(report_xml, 0, report_paths),
     ) as mocked_run:
         exit_code = run_tests("tests")
 
-    assert exit_code == 5
-    mocked_run.assert_called_once_with(
-        [sys.executable, "-m", "pytest", "tests"],
-        check=False,
-    )
+    assert exit_code == 0
+    mocked_run.assert_called_once()
+    command = mocked_run.call_args.args[0]
+    assert command[:4] == [sys.executable, "-m", "pytest", "tests"]
+    assert command[-1].startswith("--junitxml=")
+    assert mocked_run.call_args.kwargs == {"check": False}
+    assert len(report_paths) == 1
+    assert not report_paths[0].exists()
+
     output = capsys.readouterr().out
     assert "Chemins de tests exécutés : tests" in output
+    assert "Tests réussis : 2" in output
+    assert "Tests échoués : 0" in output
+    assert "Tests ignorés : 1" in output
+    assert "Erreurs : 0" in output
+    assert "Durée totale : 1.25 s" in output
+    assert "Taux de réussite : 100.00%" in output
+    assert "Résultat global : succès" in output
+
+
+def test_run_tests_preserves_pytest_failure_exit_code(capsys):
+    report_paths = []
+    report_xml = """\
+<testsuite tests="2" failures="1" errors="1" skipped="0" time="0.5">
+  <testcase name="failed"><failure /></testcase>
+  <testcase name="error"><error /></testcase>
+</testsuite>
+"""
+    with patch(
+        "runner.test_runner.subprocess.run",
+        side_effect=simulate_pytest_report(report_xml, 5, report_paths),
+    ):
+        exit_code = run_tests("tests")
+
+    assert exit_code == 5
+    assert not report_paths[0].exists()
+    output = capsys.readouterr().out
+    assert "Tests échoués : 1" in output
+    assert "Erreurs : 1" in output
     assert "Résultat global : échec des tests (code de sortie : 5)." in output
 
 
-def test_main_uses_tests_path_when_no_paths_are_given(capsys):
+def test_run_tests_returns_nonzero_when_report_cannot_be_analyzed(capsys):
+    report_paths = []
     with patch(
         "runner.test_runner.subprocess.run",
-        return_value=SimpleNamespace(returncode=0),
+        side_effect=simulate_pytest_report("<testsuite>", 0, report_paths),
+    ):
+        exit_code = run_tests("tests")
+
+    assert exit_code == 1
+    assert not report_paths[0].exists()
+    output = capsys.readouterr()
+    assert "rapport XML invalide ou incomplet" in output.out
+    assert "Unable to read" in output.err
+
+
+def test_main_uses_tests_path_when_no_paths_are_given(capsys):
+    report_paths = []
+    report_xml = (
+        '<testsuite tests="1" failures="0" errors="0" skipped="0" time="0.1">'
+        "<testcase name='passed' /></testsuite>"
+    )
+    with patch(
+        "runner.test_runner.subprocess.run",
+        side_effect=simulate_pytest_report(report_xml, 0, report_paths),
     ) as mocked_run:
         exit_code = main([])
 
     assert exit_code == 0
-    mocked_run.assert_called_once_with(
-        [sys.executable, "-m", "pytest", "tests"],
-        check=False,
-    )
+    mocked_run.assert_called_once()
+    assert mocked_run.call_args.args[0][3] == "tests"
+    assert not report_paths[0].exists()
     output = capsys.readouterr().out
     assert "Chemins de tests exécutés : tests" in output
     assert "Résultat global : succès" in output
@@ -41,17 +120,22 @@ def test_main_uses_tests_path_when_no_paths_are_given(capsys):
 
 def test_main_runs_all_provided_paths_in_one_pytest_call(capsys):
     test_paths = ["tests/unit", "tests/integration"]
+    report_paths = []
+    report_xml = (
+        '<testsuite tests="1" failures="0" errors="0" skipped="0" time="0.1">'
+        "<testcase name='passed' /></testsuite>"
+    )
     with patch(
         "runner.test_runner.subprocess.run",
-        return_value=SimpleNamespace(returncode=0),
+        side_effect=simulate_pytest_report(report_xml, 0, report_paths),
     ) as mocked_run:
         exit_code = main(test_paths)
 
     assert exit_code == 0
-    mocked_run.assert_called_once_with(
-        [sys.executable, "-m", "pytest", *test_paths],
-        check=False,
-    )
+    mocked_run.assert_called_once()
+    assert mocked_run.call_args.args[0][3:5] == test_paths
+    assert mocked_run.call_args.args[0][-1].startswith("--junitxml=")
+    assert not report_paths[0].exists()
     output = capsys.readouterr().out
     assert f"Chemins de tests exécutés : {', '.join(test_paths)}" in output
     assert "Résultat global : succès" in output

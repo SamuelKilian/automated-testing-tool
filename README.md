@@ -90,18 +90,15 @@ python -m runner.test_runner tests/unit
 python -m runner.test_runner tests/unit tests/integration
 ```
 
-To analyze a pytest JUnit XML report:
+To run and analyze tests with the Test Runner:
 
 ```bash
-python -m pytest --junitxml=pytest-report.xml
+python -m runner.test_runner
 ```
 
-```python
-from runner.result_analyzer import analyze_results
-
-summary = analyze_results("pytest-report.xml")
-print(summary)
-```
+The Test Runner stores the JUnit XML report in a temporary directory, analyzes
+it automatically, displays the result summary, and removes the report afterward.
+You can provide one or more test paths as arguments; if omitted, it runs `tests`.
 
 ## Test Scenarios
 
