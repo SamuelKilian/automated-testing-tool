@@ -1,15 +1,15 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from src.incident_api.models import Incident
 from src.incident_api.schemas import (
     IncidentCreate,
     IncidentRead,
     IncidentStatus,
     IncidentUpdate,
 )
-from src.incident_api.models import Incident
 
 
 class IncidentService:
@@ -19,7 +19,7 @@ class IncidentService:
         self._db = db
 
     def create_incident(self, incident: IncidentCreate) -> IncidentRead:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         created = Incident(
             title=incident.title,
             description=incident.description,
@@ -55,7 +55,7 @@ class IncidentService:
 
         for field, value in updates.model_dump(exclude_unset=True).items():
             setattr(incident, field, value)
-        incident.updated_at = datetime.now(timezone.utc)
+        incident.updated_at = datetime.now(UTC)
         self._db.commit()
         self._db.refresh(incident)
         return IncidentRead.model_validate(incident)

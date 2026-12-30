@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -8,6 +8,7 @@ from src.incident_api.schemas import (
     IncidentPriority,
     IncidentRead,
     IncidentStatus,
+    IncidentUpdate,
 )
 
 
@@ -49,7 +50,7 @@ def test_incident_create_rejects_invalid_priority():
 
 
 def test_incident_read_validates_complete_incident():
-    timestamp = datetime(2026, 12, 30, 12, 0, tzinfo=timezone.utc)
+    timestamp = datetime(2026, 12, 30, 12, 0, tzinfo=UTC)
 
     incident = IncidentRead(
         id=1,
@@ -67,3 +68,15 @@ def test_incident_read_validates_complete_incident():
     assert incident.status is IncidentStatus.IN_PROGRESS
     assert incident.created_at == timestamp
     assert incident.updated_at == timestamp
+
+
+@pytest.mark.parametrize("field", ["title", "priority", "status"])
+def test_incident_update_rejects_explicit_null_values(field):
+    with pytest.raises(ValidationError):
+        IncidentUpdate.model_validate({field: None})
+
+
+def test_incident_update_accepts_omitted_fields():
+    incident_update = IncidentUpdate()
+
+    assert incident_update.model_fields_set == set()

@@ -20,6 +20,12 @@ pipeline {
             }
         }
 
+        stage('Lint') {
+            steps {
+                sh '.venv/bin/python -m ruff check .'
+            }
+        }
+
         stage('Run Database Migrations') {
             steps {
                 sh '.venv/bin/python -m alembic upgrade head'
@@ -35,7 +41,8 @@ pipeline {
                 ) {
                     sh '''
                         test -n "$INCIDENT_API_BASE_URL"
-                        .venv/bin/python -m runner.test_runner
+                        PYTEST_ADDOPTS='--cov-report=xml:coverage.xml' \
+                            .venv/bin/python -m runner.test_runner
                     '''
                 }
             }

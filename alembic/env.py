@@ -1,7 +1,6 @@
 from logging.config import fileConfig
 
 from alembic import context
-
 from src.incident_api.database import engine
 from src.incident_api.models import Incident
 

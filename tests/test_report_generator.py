@@ -80,6 +80,8 @@ def test_generate_html_report_raises_when_file_cannot_be_written(tmp_path):
     summary = ResultSummary(1, 0, 0, 0, 0.1, 100.0)
     output_path = tmp_path / "report.html"
 
-    with patch.object(Path, "write_text", side_effect=OSError("disk full")):
-        with pytest.raises(OSError, match="disk full"):
-            generate_html_report(summary, output_path)
+    with (
+        patch.object(Path, "write_text", side_effect=OSError("disk full")),
+        pytest.raises(OSError, match="disk full"),
+    ):
+        generate_html_report(summary, output_path)

@@ -9,7 +9,9 @@ pluggy==1.7.0
 pydantic==2.14.4
 Pygments==2.21.0
 pytest==9.1.1
+pytest-cov==7.0.0
 PyYAML==6.0.3
+ruff==0.17.8
 psycopg2-binary==2.9.10
 SQLAlchemy==2.0.41
 tomli==2.5.0

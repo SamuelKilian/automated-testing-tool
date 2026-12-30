@@ -54,18 +54,24 @@ def test_load_config_rejects_missing_parameters(tmp_path):
     ("contents", "message"),
     [
         (
-            "test_paths: tests\nreport:\n  output: report.html\n"
-            "execution:\n  verbose: true\n",
+            (
+                "test_paths: tests\nreport:\n  output: report.html\n"
+                "execution:\n  verbose: true\n"
+            ),
             "'test_paths' must be a non-empty list",
         ),
         (
-            "test_paths:\n  - tests\nreport:\n  output: 42\n"
-            "execution:\n  verbose: true\n",
+            (
+                "test_paths:\n  - tests\nreport:\n  output: 42\n"
+                "execution:\n  verbose: true\n"
+            ),
             "'report.output' must be a non-empty path string",
         ),
         (
-            "test_paths:\n  - tests\nreport:\n  output: report.html\n"
-            "execution:\n  verbose: 'true'\n",
+            (
+                "test_paths:\n  - tests\nreport:\n  output: report.html\n"
+                "execution:\n  verbose: 'true'\n"
+            ),
             "'execution.verbose' must be a boolean",
         ),
     ],
