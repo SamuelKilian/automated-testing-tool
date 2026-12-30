@@ -9,9 +9,67 @@ services:
     ports:
       - "8080:8080"
       - "50000:50000"
+    environment:
+      INCIDENT_API_BASE_URL: http://incident-api:8000
+      INCIDENT_DB_HOST: postgres
+      INCIDENT_DB_PORT: "5432"
+      INCIDENT_DB_NAME: ${INCIDENT_DB_NAME:-incident_manager}
+      INCIDENT_DB_USER: ${INCIDENT_DB_USER:-incident_api}
+      INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD:?Set INCIDENT_DB_PASSWORD before starting PostgreSQL}
     volumes:
       - jenkins_home:/var/jenkins_home
+    depends_on:
+      postgres:
+        condition: service_healthy
+      incident-api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${INCIDENT_DB_NAME:-incident_manager}
+      POSTGRES_USER: ${INCIDENT_DB_USER:-incident_api}
+      POSTGRES_PASSWORD: ${INCIDENT_DB_PASSWORD:?Set INCIDENT_DB_PASSWORD before starting PostgreSQL}
+    ports:
+      - "5432:5432"
+    volumes:
+      - incident_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  incident-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: automated-testing-incident-api:local
+    ports:
+      - "8000:8000"
+    environment:
+      INCIDENT_DB_HOST: postgres
+      INCIDENT_DB_PORT: "5432"
+      INCIDENT_DB_NAME: ${INCIDENT_DB_NAME:-incident_manager}
+      INCIDENT_DB_USER: ${INCIDENT_DB_USER:-incident_api}
+      INCIDENT_DB_PASSWORD: ${INCIDENT_DB_PASSWORD:?Set INCIDENT_DB_PASSWORD before starting PostgreSQL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
     restart: unless-stopped
 
 volumes:
   jenkins_home:
+  incident_postgres_data:

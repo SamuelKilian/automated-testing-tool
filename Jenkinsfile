@@ -20,6 +20,12 @@ pipeline {
             }
         }
 
+        stage('Run Database Migrations') {
+            steps {
+                sh '.venv/bin/python -m alembic upgrade head'
+            }
+        }
+
         stage('Run Automated Tests') {
             steps {
                 catchError(
@@ -27,7 +33,10 @@ pipeline {
                     stageResult: 'FAILURE',
                     catchInterruptions: false
                 ) {
-                    sh '.venv/bin/python -m runner.test_runner'
+                    sh '''
+                        test -n "$INCIDENT_API_BASE_URL"
+                        .venv/bin/python -m runner.test_runner
+                    '''
                 }
             }
         }
