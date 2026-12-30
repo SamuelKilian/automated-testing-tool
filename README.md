@@ -1,88 +1,130 @@
 # Automated Testing Tool
 
-A Python project focused on automated functional testing, input validation, and reliable software behavior using `pytest`.
+A Python-based testing framework designed to automate functional tests, analyze execution results, and generate structured reports. The project also includes a REST API for managing incidents and a Jenkins pipeline for continuous integration.
 
 ## Overview
 
-This project demonstrates how automated tests can be used to verify expected software behavior, detect errors, and improve software reliability.
+The goal of this project is to explore software quality assurance through a complete automated testing workflow, from test configuration to execution, analysis and reporting.
 
-The initial implementation focuses on a simple average-calculation function and tests its behavior under normal conditions, edge cases, and invalid inputs.
+Rather than running individual tests manually, the tool provides a reusable execution process built around `pytest`.
 
-**Project status:** In development.
+## Key features
 
-## Features
+- Configuration-driven automated test execution
+- Functional, unit and API testing with pytest
+- Input validation and edge-case testing
+- Automated test result analysis
+- HTML and JUnit XML reporting
+- Code coverage measurement with pytest-cov
+- Static code analysis with Ruff
+- Incident management through a REST API
+- Persistent storage with PostgreSQL
+- Database schema management with Alembic
+- Continuous integration with Jenkins and Docker
 
-- Automated functional tests using `pytest`
-- Verification of expected results with assertions
-- Testing of positive and negative numbers
-- Edge-case testing with a single input value
-- Validation of invalid inputs using exception handling
-- Clear test results directly in the terminal
-- A minimal FastAPI `/health` endpoint
-
-## Technologies
-
-- **Python** — implementation of the function under test
-- **pytest** — automated test execution and assertions
-- **FastAPI** — HTTP API implementation
-- **Uvicorn** — ASGI server for local API execution
-- **HTTPX** — in-process FastAPI endpoint testing
-- **PostgreSQL** — persistent incident storage
-- **SQLAlchemy** — ORM and database sessions
-- **psycopg2** — PostgreSQL driver
-- **Git** — version control
-
-## Project Structure
+## Architecture
 
 ```text
-automated-testing-tool/
-├── src/
-│   ├── calculator.py
-│   └── incident_api/
-│       ├── database.py
-│       ├── main.py
-│       ├── models.py
-│       ├── schemas.py
-│       └── services.py
-├── tests/
-│   ├── test_calculator.py
-│   ├── test_incident_api.py
-│   ├── test_incident_api_crud.py
-│   └── test_incident_schemas.py
-├── runner/
-│   ├── test_runner.py
-│   └── result_analyzer.py
-├── reporting/
-│   └── report_generator.py
-├── config.yaml
-├── requirements.txt
-├── .gitignore
-└── README.md
+Test configuration
+        |
+        v
+    Test runner
+        |
+        v
+      Pytest
+        |
+        v
+ Result analysis
+        |
+        v
+    HTML report
 ```
 
-## Getting Started
+The incident management service provides a separate REST API for creating, retrieving and updating incidents.
+
+```text
+FastAPI
+   |
+   v
+SQLAlchemy
+   |
+   v
+PostgreSQL
+```
+
+## Tech stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core implementation |
+| Pytest | Automated testing |
+| Pytest-cov | Code coverage |
+| FastAPI | REST API |
+| PostgreSQL | Data persistence |
+| SQLAlchemy | Database access |
+| Alembic | Database migrations |
+| Ruff | Static analysis and linting |
+| Jenkins | Continuous integration |
+| Docker | Reproducible execution environment |
+| YAML | Test configuration |
+
+## Continuous integration
+
+The Jenkins pipeline automates the main quality checks of the project:
+
+1. Source code checkout
+2. Dependency installation
+3. Static code analysis
+4. Database migrations
+5. Automated test execution
+6. Code coverage generation
+7. Test report generation
+
+This workflow helps detect regressions and code quality issues before changes are validated.
+
+## Test results
+
+Latest reported execution:
+
+| Metric | Result |
+|---|---:|
+| Total tests | 67 |
+| Passed | 67 |
+| Failed | 0 |
+| Skipped | 0 |
+| Execution time | 2.10 s |
+| Success rate | 100% |
+
+Line coverage reached **100%** in the local coverage report.
+
+These metrics measure different aspects of software quality: test success indicates that the executed checks passed, while code coverage indicates which lines were exercised.
+
+## Getting started
 
 ### Prerequisites
 
-- Python 3.10 or later
-- pip
+- Python 3.11 or later
+- Git
+- PostgreSQL, if running the incident API with its database
+- Docker and Jenkins, for the CI environment
 
 ### Installation
-
-Clone the repository:
 
 ```bash
 git clone https://github.com/SamuelKilian/automated-testing-tool.git
 cd automated-testing-tool
 ```
 
-Create and activate a virtual environment.
+Create a virtual environment:
 
-**Windows (PowerShell):**
+```bash
+python -m venv .venv
+```
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
+Activate it on Linux or WSL:
+
+```bash
+source .venv/bin/activate
 ```
 
 Install the dependencies:
@@ -91,146 +133,48 @@ Install the dependencies:
 python -m pip install -r requirements.txt
 ```
 
-### Running the Tests
-
-Execute the test suite from the project root:
+### Running the tests
 
 ```bash
 python -m pytest -v
 ```
 
-The terminal displays the result of each test, including whether it passed or failed.
-
-To run and analyze tests with the Test Runner:
+### Running static analysis
 
 ```bash
-python -m runner.test_runner
-python -m runner.test_runner tests/unit
-python -m runner.test_runner tests/unit tests/integration
-python -m runner.test_runner tests/unit --html-report reports/unit-report.html
+ruff check .
 ```
 
-The Test Runner stores the JUnit XML report in a temporary directory, analyzes
-it automatically, displays the result summary, and removes the XML afterward. It
-also generates the HTML report configured in `config.yaml`. Command-line test
-paths and `--html-report` override the corresponding configuration values.
-If `config.yaml` is absent, the Runner uses `tests`, `test-report.html`, and
-non-verbose execution.
+### Measuring code coverage
 
-The configuration file controls the test paths, HTML output, and pytest verbosity:
-
-```yaml
-test_paths:
-  - tests
-
-report:
-  output: reports/test-report.html
-
-execution:
-  verbose: true
+```bash
+python -m pytest --cov
 ```
 
-The report output directory is created if needed. Install PyYAML with the other
-project dependencies using `python -m pip install -r requirements.txt`.
+## Testing approach
 
-### Running the Incident API
+The project combines several testing techniques:
 
-Start the FastAPI application from the project root:
+- Unit testing for isolated components
+- Functional testing for expected application behavior
+- Parameterized testing for multiple input scenarios
+- Edge-case and invalid-input testing
+- API testing for HTTP endpoints
+- Database-related testing
+- Regression testing through continuous integration
 
-```powershell
-python -m uvicorn src.incident_api.main:app --reload
-```
+## Learning objectives
 
-The health endpoint is available at `http://127.0.0.1:8000/health` and returns:
+This project was developed to strengthen practical skills in:
 
-```json
-{"status": "healthy"}
-```
-
-The API also provides PostgreSQL-backed incident operations at `/incidents`:
-create (`POST`), list and retrieve (`GET`), partial update (`PATCH`), and delete
-(`DELETE`). Incident request and response models are in
-`src/incident_api/schemas.py`.
-
-For local development, set `INCIDENT_DB_PASSWORD` and start PostgreSQL:
-
-```powershell
-$env:INCIDENT_DB_PASSWORD = "your-local-password"
-docker compose up -d postgres
-python -m alembic upgrade head
-python -m uvicorn src.incident_api.main:app --reload
-```
-
-To run the API container with PostgreSQL, set the same password and start the
-API service (Compose starts PostgreSQL first and waits for its healthcheck):
-
-```powershell
-$env:INCIDENT_DB_PASSWORD = "your-local-password"
-docker compose up -d --build incident-api
-```
-
-The API container runs `alembic upgrade head` before starting Uvicorn and is
-available at `http://127.0.0.1:8000`.
-
-The Jenkins Compose service shares the PostgreSQL and API network, receives
-`INCIDENT_API_BASE_URL=http://incident-api:8000` and the database settings from
-the host environment, waits for both services to be healthy, and runs migrations
-before the test suite. Its Pipeline-from-SCM job must fetch a revision containing
-these pipeline changes; uncommitted workspace changes are not visible to SCM.
-
-The API uses `INCIDENT_DB_HOST` (`localhost` by default), `INCIDENT_DB_PORT`
-(`5432`), `INCIDENT_DB_NAME` (`incident_manager`), and `INCIDENT_DB_USER`
-(`incident_api`). It also accepts a complete `DATABASE_URL`. Alembic migrations
-manage the schema; CRUD tests use a fresh in-memory SQLite database per test.
-Generate future model-diff migrations with
-`python -m alembic revision --autogenerate -m "describe change"`, then review
-the generated migration before applying it with `python -m alembic upgrade head`.
-
-Run the API endpoint test directly:
-
-```powershell
-python -m pytest tests/test_incident_api.py -v
-```
-
-For real HTTP integration tests against the running Docker API, set its base
-URL and run the integration module:
-
-```powershell
-$env:INCIDENT_API_BASE_URL = "http://127.0.0.1:8000"
-python -m pytest tests/test_incident_http.py -v
-```
-
-These tests are skipped when `INCIDENT_API_BASE_URL` is unset, so the regular
-local test suite does not require Docker.
-
-Incident request, update, and response data models and their validation tests
-are defined in `src/incident_api/schemas.py` and
-`tests/test_incident_schemas.py`.
-
-## Test Scenarios
-
-| Scenario | Expected Behavior |
-|---|---|
-| Positive numbers | Returns the correct average |
-| Negative numbers | Returns the correct average |
-| Single input value | Returns that value |
-| Empty list | Raises a `ValueError` |
-
-## Future Improvements
-
-- Expand test coverage with additional edge cases and invalid inputs
-- Improve test organization and reusability
-- Generate more detailed test reports
-- Integrate automated test execution into a CI pipeline using GitHub Actions
-- Explore testing strategies for more complex software components
-
-## Learning Objectives
-
-- Understand the principles of automated software testing
-- Write and organize test cases with `pytest`
-- Validate expected behavior and error handling
-- Use test results to identify regressions and improve software reliability
+- Software quality assurance
+- Automated testing
+- Backend development
+- Database integration
+- Continuous integration
+- Code quality analysis
+- Test coverage and reporting
 
 ---
 
-*This project is being developed as a practical exploration of automated testing and software quality assurance.*
+Developed as a practical software engineering project focused on reliability, automation and maintainability.
